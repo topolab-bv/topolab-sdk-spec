@@ -149,7 +149,8 @@ Codes from other parts of the API, listed so a shared error handler recognises t
 
 | Status | Code | Meaning | `details` |
 |---|---|---|---|
-| 403 | `HIGH_VALUE_DATA_REQUIRED` | Data Studio: a pipeline or generated file needs Advanced columns the organization does not hold. The code keeps its name. | `columns`, `datasetIds` (lists of identifiers) |
+| 403 | `ADVANCED_REQUIRED` | Data Studio: a pipeline or generated file needs Advanced columns the organization does not hold. The body also carries `legacyCode: "HIGH_VALUE_DATA_REQUIRED"`, the code it had before the rename; the engine drops `legacyCode` in a later release. Test `code` first; accept `HIGH_VALUE_DATA_REQUIRED` in `code` or `legacyCode` only as a fallback. Surfaces as `AddonRequiredError` with the add-on `advanced`. | `columns`, `datasetIds` (lists of identifiers) |
+| 403 | `ADDON_REQUIRED` | The API key's organization lacks an add-on the route needs. The message is unchanged (`This endpoint requires the <addon> add-on`). Surfaces as `AddonRequiredError`. | `addon` (the add-on, e.g. `api_access`) |
 | 410 | `REGENERATE_REQUIRED` | Data Studio: the file predates build tracking; run the pipeline again. | none |
 | 400 | `METADATA_NOT_READABLE` | Data Studio: a pipeline cannot read the metadata column; select named columns. | none |
 | 403 | `SSO_REQUIRED` | Sign-in: the organization enforces single sign-on, so no magic link is sent. | none |
@@ -179,8 +180,23 @@ errors send the same codes in the envelope: `CREDITS_EXHAUSTED` (402),
 
 ### Recognising an add-on requirement
 
-Two message shapes carry an add-on requirement, and a 403 that matches neither is
-an access denial:
+Key on the envelope's `code`, never on message prose, wherever the API sends one:
+
+| `code` | Add-on |
+|---|---|
+| `ADDON_REQUIRED` | `details.addon`, normalised to a slug (lower-case; spaces and underscores become hyphens, so `api_access` is `api-access`) |
+| `ADVANCED_REQUIRED` (or the old `HIGH_VALUE_DATA_REQUIRED`, in `code` or in `legacyCode`) | `advanced` |
+
+The Advanced tier has one name, `advanced`. The old slug `high-value-data` is
+accepted only as an input alias (an SDK argument that names a tier); an SDK
+never reports it. Which columns are Advanced comes from the API (the dataset's
+schema and columns routes), never from a list in an SDK.
+
+Older servers refuse a missing add-on with a plain 403 whose `code` is the number
+403, so for those the message is the only signal. This fallback applies to every
+403 that is neither `ADVANCED_REQUIRED` nor `ADDON_REQUIRED`, and goes when the
+server always sends the code; two message shapes carry it, and a
+403 that matches neither is an access denial:
 
 | Message | Add-on |
 |---|---|
@@ -188,16 +204,16 @@ an access denial:
 | `Archive access requires the Archived Data add-on. Please upgrade to access historical data.` | `archived-data` |
 
 Add-on identifiers are **hyphenated slugs** (`api-access`, `gis-access`,
-`archived-data`, `high-value-data`, `sql-access`). Match with
+`archived-data`, `advanced`, `sql-access`). Match with
 `requires the (.+?) add-?on` (case-insensitive) and normalise the capture by
 lower-casing it and replacing spaces with hyphens, so both shapes yield the same
-slug. A `\w+` capture does **not** work — it stops at the hyphen and matches
-nothing.
+slug; a captured `high-value-data` becomes `advanced`. A `\w+` capture does
+**not** work: it stops at the hyphen and matches nothing.
 
 | Trigger | Error | Notes |
 |---|---|---|
 | 401 | `AuthenticationError` | missing/invalid/revoked key |
-| 403 + addon message | `AddonRequiredError` | `.addon` is the normalised slug (`api-access`, `archived-data`, …) |
+| 403 + `ADVANCED_REQUIRED`, or 403 + addon message | `AddonRequiredError` | `.addon` is the normalised slug (`advanced`, `api-access`, `archived-data`, …) |
 | 403 (access) on data route | `AccessDeniedError` | unknown **or** unauthorized slug |
 | 402 | `InsufficientCreditsError` | body `{required, available}` |
 | 404 (metadata route) | `NotFoundError` | unknown slug on `GET /v1/dataset/:table` |
