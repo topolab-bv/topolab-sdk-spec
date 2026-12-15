@@ -144,6 +144,18 @@ Codes the SDK surface (datasets, OGC, archives, coordinates, SQL) can return:
 | 400 | `SQL_FUNCTION_NOT_ALLOWED` | The SQL query calls a function the proxy does not allow (`set_config`, `current_setting`, `pg_sleep` and its variants). Surfaces as `ValidationError`. | none |
 | 400 | `QUERY_TOO_EXPENSIVE` | The SQL query's estimated cost is above the server's limit, or it ran out of the memory or temporary disk a query may use. Surfaces as `ValidationError`. | none |
 | 503 | `BUSY` | All SQL query slots are in use. The top-level `reason` is `ORGANIZATION_LIMIT` (your organization already runs as many SQL queries at once as one organization may), `FLEET_LIMIT` (every slot on the platform is in use) or `SLOT_STORE_UNAVAILABLE` (the slots cannot be checked right now). The response carries `Retry-After`. Surfaces as `ServerError`. | `retryAfter` (seconds) |
+| 401 | `API_KEY_REQUIRED`, `AUTH_REQUIRED`, `INVALID_API_KEY`, `INVALID_SESSION` | No API key, no key or session, an invalid key, or an invalid session. Surfaces as `AuthenticationError`. | none |
+| 401 | `API_KEY_PERMISSION_DENIED`, `API_KEY_RESOURCE_DENIED` | The key's permissions or resources do not cover the call. | none |
+| 401 | `IP_ADDRESS_UNVERIFIED`, `IP_NOT_ALLOWED` | The caller's IP address could not be read, or is not on the key's allowlist. | none |
+| 403 | `ORG_IP_NOT_ALLOWED` | The IP address is not on the organization's API allowlist. | none |
+| 403 | `ORG_SCOPED_KEY_REQUIRED`, `ORGANIZATION_REQUIRED`, `NOT_ORGANIZATION_MEMBER`, `PERMISSION_REQUIRED` | The call needs an organization-scoped key, an organization, membership, or an organization permission the caller lacks. | none |
+| 403 | `DATASET_ACCESS_DENIED` | The organization has no access to the dataset. A dataset that does not exist gets the same answer. | none |
+| 403 | `DATASET_NOT_SPECIFIED`, `ENDPOINT_MISCONFIGURED`, `BUILD_NOT_PREPARING` | The dataset could not be determined, the route cannot be authorized per dataset, or the file build is no longer being prepared (ask again). | none |
+| 404 | `DATASET_NOT_FOUND`, `COLLECTION_NOT_FOUND`, `FEATURE_NOT_FOUND`, `BUILD_NOT_FOUND` | The dataset, OGC collection, OGC feature or file build does not exist. | none |
+| 404 | `FILE_NOT_AVAILABLE`, `ARCHIVE_NOT_AVAILABLE`, `COLUMNS_NOT_AVAILABLE`, `NOTICES_NOT_AVAILABLE`, `SAMPLE_NOT_AVAILABLE`, `DOCUMENT_NOT_FOUND` | The file, archive, column list, notices, sample or document is not available. | none |
+| 404 | `MONTH_OUTSIDE_RETENTION`, `RELEASE_NOT_FOUND` | The month is outside the plan's retention window, or the dataset has no live release for it. | none |
+| 400 | `INVALID_RELEASE_MONTH` | `releaseMonth` is not a `YYYY-MM` month. | none |
+| 429 | `DAILY_DOWNLOAD_LIMIT_REACHED` | The portal's daily download limit for the dataset is used up. | none |
 
 Codes from other parts of the API, listed so a shared error handler recognises them:
 
