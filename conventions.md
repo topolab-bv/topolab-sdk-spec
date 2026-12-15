@@ -146,9 +146,14 @@ Codes the SDK surface (datasets, OGC, archives, coordinates, SQL) can return:
 | 503 | `BUSY` | All SQL query slots are in use. The top-level `reason` is `ORGANIZATION_LIMIT` (your organization already runs as many SQL queries at once as one organization may), `FLEET_LIMIT` (every slot on the platform is in use) or `SLOT_STORE_UNAVAILABLE` (the slots cannot be checked right now). The response carries `Retry-After`. Surfaces as `ServerError`. | `retryAfter` (seconds) |
 | 401 | `API_KEY_REQUIRED`, `AUTH_REQUIRED`, `INVALID_API_KEY`, `INVALID_SESSION` | No API key, no key or session, an invalid key, or an invalid session. Surfaces as `AuthenticationError`. | none |
 | 401 | `API_KEY_PERMISSION_DENIED`, `API_KEY_RESOURCE_DENIED` | The key's permissions or resources do not cover the call. | none |
+| 401 | `API_KEY_REVOKED` | The API key has been revoked. Surfaces as `AuthenticationError`. | none |
+| 401 | `INVALID_TOKEN`, `SESSION_EXPIRED`, `SESSION_REVOKED`, `ACCOUNT_NOT_PERMITTED` | Session (browser) authentication: a malformed or wrongly signed token, an expired or revoked session, or an account that no longer exists or is blocked. An SDK using an API key does not meet these. | none |
+| 401 | `MCP_STAFF_ONLY` | The MCP endpoint is limited to Topolab staff. | none |
 | 401 | `IP_ADDRESS_UNVERIFIED`, `IP_NOT_ALLOWED` | The caller's IP address could not be read, or is not on the key's allowlist. | none |
 | 403 | `ORG_IP_NOT_ALLOWED` | The IP address is not on the organization's API allowlist. | none |
 | 403 | `ORG_SCOPED_KEY_REQUIRED`, `ORGANIZATION_REQUIRED`, `NOT_ORGANIZATION_MEMBER`, `PERMISSION_REQUIRED` | The call needs an organization-scoped key, an organization, membership, or an organization permission the caller lacks. | none |
+| 403 | `ROLE_REQUIRED` | The caller lacks an organization role the call needs. | none |
+| 403 | `CSRF_ORIGIN_MISSING`, `CSRF_ORIGIN_NOT_ALLOWED` | A state-changing browser request without an allowed Origin or Referer; not met by API-key calls. | none |
 | 403 | `DATASET_ACCESS_DENIED` | The organization has no access to the dataset. A dataset that does not exist gets the same answer. | none |
 | 403 | `DATASET_NOT_SPECIFIED`, `ENDPOINT_MISCONFIGURED`, `BUILD_NOT_PREPARING` | The dataset could not be determined, the route cannot be authorized per dataset, or the file build is no longer being prepared (ask again). | none |
 | 404 | `DATASET_NOT_FOUND`, `COLLECTION_NOT_FOUND`, `FEATURE_NOT_FOUND`, `BUILD_NOT_FOUND` | The dataset, OGC collection, OGC feature or file build does not exist. | none |
