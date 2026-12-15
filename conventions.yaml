@@ -82,6 +82,37 @@ error_codes:
   FILE_PREPARING: {status: 503, details: [retryAfter, linkRoute], header: Retry-After}
   FILE_BUILD_FAILED: {status: 503, details: [retryAfter, linkRoute], header: Retry-After}
   FILE_TOO_LARGE: {status: 413, details: [linkRoute]}
+  API_KEY_REQUIRED: {status: 401}
+  AUTH_REQUIRED: {status: 401}
+  INVALID_API_KEY: {status: 401}
+  INVALID_SESSION: {status: 401}
+  API_KEY_PERMISSION_DENIED: {status: 401}
+  API_KEY_RESOURCE_DENIED: {status: 401}
+  IP_ADDRESS_UNVERIFIED: {status: 401}
+  IP_NOT_ALLOWED: {status: 401}
+  ORG_IP_NOT_ALLOWED: {status: 403}
+  ORG_SCOPED_KEY_REQUIRED: {status: 403}
+  ORGANIZATION_REQUIRED: {status: 403}
+  NOT_ORGANIZATION_MEMBER: {status: 403}
+  PERMISSION_REQUIRED: {status: 403}
+  DATASET_ACCESS_DENIED: {status: 403}
+  DATASET_NOT_SPECIFIED: {status: 403}
+  ENDPOINT_MISCONFIGURED: {status: 403}
+  BUILD_NOT_PREPARING: {status: 403}
+  DATASET_NOT_FOUND: {status: 404}
+  COLLECTION_NOT_FOUND: {status: 404}
+  FEATURE_NOT_FOUND: {status: 404}
+  BUILD_NOT_FOUND: {status: 404}
+  FILE_NOT_AVAILABLE: {status: 404}
+  ARCHIVE_NOT_AVAILABLE: {status: 404}
+  MONTH_OUTSIDE_RETENTION: {status: 404}
+  RELEASE_NOT_FOUND: {status: 404}
+  COLUMNS_NOT_AVAILABLE: {status: 404}
+  NOTICES_NOT_AVAILABLE: {status: 404}
+  SAMPLE_NOT_AVAILABLE: {status: 404}
+  DOCUMENT_NOT_FOUND: {status: 404}
+  INVALID_RELEASE_MONTH: {status: 400}
+  DAILY_DOWNLOAD_LIMIT_REACHED: {status: 429}
 # download() and archive() through the link route (conventions.md,
 # "Downloading files").
 downloads:
