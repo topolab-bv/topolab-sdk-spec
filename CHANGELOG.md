@@ -1,6 +1,12 @@
 # Changelog
 
 ## [Unreleased]
+- **Advanced refusal keyed on `code`.** The 403 is `ADVANCED_REQUIRED` (with
+  `legacyCode: "HIGH_VALUE_DATA_REQUIRED"` while old clients migrate) and the
+  add-on slug is `advanced`; `high-value-data` is an input alias only. The
+  message match is kept only as the fallback for the API-key guards' 403, which
+  has no string code. `ApiError` documents `legacyCode`. Column tiers come from
+  the API, never from an SDK list.
 - **The link route's documents.** `ExportLinkReady.documents` names signed
   links to the build's `columns.json` and each notice file
   (`{columns, notices: [{name, url}]}`). `download()` writes them beside the

@@ -206,9 +206,13 @@
           "message": {
             "type": "string"
           },
+          "legacyCode": {
+            "type": "string",
+            "description": "Sent with `ADVANCED_REQUIRED` only: `HIGH_VALUE_DATA_REQUIRED`, the code it had before the rename. Dropped in a later release; test `code`."
+          },
           "details": {
             "type": "object",
-            "description": "Allow-listed, typed fields for some errors: 402 `required`/`available`; 413 `quotaBytes`/`usageBytes`/`additionalBytes`; 403 `SPENDING_LIMIT_EXCEEDED` `limit`/`consumed`/`remaining`/`periodEnd`; 403 `HIGH_VALUE_DATA_REQUIRED` `columns`/`datasetIds`; 429 `RATE_LIMIT_EXCEEDED` `retryAfter`/`limit`/`remaining`/`resetAt`; 429 `USAGE_QUOTA_EXCEEDED` `quota`/`used`; 503 `BUSY` `retryAfter`; 503 `FILE_PREPARING` and `FILE_BUILD_FAILED` `retryAfter`/`linkRoute`; 413 `FILE_TOO_LARGE` `linkRoute`. Absent otherwise.",
+            "description": "Allow-listed, typed fields for some errors: 402 `required`/`available`; 413 `quotaBytes`/`usageBytes`/`additionalBytes`; 403 `SPENDING_LIMIT_EXCEEDED` `limit`/`consumed`/`remaining`/`periodEnd`; 403 `ADVANCED_REQUIRED` `columns`/`datasetIds`; 429 `RATE_LIMIT_EXCEEDED` `retryAfter`/`limit`/`remaining`/`resetAt`; 429 `USAGE_QUOTA_EXCEEDED` `quota`/`used`; 503 `BUSY` `retryAfter`; 503 `FILE_PREPARING` and `FILE_BUILD_FAILED` `retryAfter`/`linkRoute`; 413 `FILE_TOO_LARGE` `linkRoute`. Absent otherwise.",
             "additionalProperties": true
           },
           "reason": {
