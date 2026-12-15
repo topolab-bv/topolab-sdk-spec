@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- The API-key add-on refusal `ADDON_REQUIRED` (403) is recognised by its code: the add-on is read from `details.addon` (`api_access` reads as `api-access`) and the message is ignored. The message match stays only as a fallback for older servers and goes when the server always sends the code.
 - **Advanced refusal keyed on `code`.** The 403 is `ADVANCED_REQUIRED` (with
   `legacyCode: "HIGH_VALUE_DATA_REQUIRED"` while old clients migrate) and the
   add-on slug is `advanced`; `high-value-data` is an input alias only. The
