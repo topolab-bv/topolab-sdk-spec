@@ -79,6 +79,71 @@ error_codes:
   SQL_FUNCTION_NOT_ALLOWED: {status: 400}
   QUERY_TOO_EXPENSIVE: {status: 400}
   BUSY: {status: 503, details: [retryAfter], header: Retry-After, reasons: [ORGANIZATION_LIMIT, FLEET_LIMIT, SLOT_STORE_UNAVAILABLE]}
+  FILE_PREPARING: {status: 503, details: [retryAfter, linkRoute], header: Retry-After}
+  FILE_BUILD_FAILED: {status: 503, details: [retryAfter, linkRoute], header: Retry-After}
+  FILE_TOO_LARGE: {status: 413, details: [linkRoute]}
+  API_KEY_REQUIRED: {status: 401}
+  AUTH_REQUIRED: {status: 401}
+  INVALID_API_KEY: {status: 401}
+  INVALID_SESSION: {status: 401}
+  API_KEY_PERMISSION_DENIED: {status: 401}
+  API_KEY_RESOURCE_DENIED: {status: 401}
+  API_KEY_REVOKED: {status: 401}
+  INVALID_TOKEN: {status: 401}
+  SESSION_EXPIRED: {status: 401}
+  SESSION_REVOKED: {status: 401}
+  ACCOUNT_NOT_PERMITTED: {status: 401}
+  MCP_STAFF_ONLY: {status: 401}
+  IP_ADDRESS_UNVERIFIED: {status: 401}
+  IP_NOT_ALLOWED: {status: 401}
+  ORG_IP_NOT_ALLOWED: {status: 403}
+  ROLE_REQUIRED: {status: 403}
+  CSRF_ORIGIN_MISSING: {status: 403}
+  CSRF_ORIGIN_NOT_ALLOWED: {status: 403}
+  ORG_SCOPED_KEY_REQUIRED: {status: 403}
+  ORGANIZATION_REQUIRED: {status: 403}
+  NOT_ORGANIZATION_MEMBER: {status: 403}
+  PERMISSION_REQUIRED: {status: 403}
+  DATASET_ACCESS_DENIED: {status: 403}
+  DATASET_NOT_SPECIFIED: {status: 403}
+  ENDPOINT_MISCONFIGURED: {status: 403}
+  BUILD_NOT_PREPARING: {status: 403}
+  DATASET_NOT_FOUND: {status: 404}
+  COLLECTION_NOT_FOUND: {status: 404}
+  FEATURE_NOT_FOUND: {status: 404}
+  BUILD_NOT_FOUND: {status: 404}
+  FILE_NOT_AVAILABLE: {status: 404}
+  ARCHIVE_NOT_AVAILABLE: {status: 404}
+  MONTH_OUTSIDE_RETENTION: {status: 404}
+  RELEASE_NOT_FOUND: {status: 404}
+  COLUMNS_NOT_AVAILABLE: {status: 404}
+  NOTICES_NOT_AVAILABLE: {status: 404}
+  SAMPLE_NOT_AVAILABLE: {status: 404}
+  DOCUMENT_NOT_FOUND: {status: 404}
+  INVALID_RELEASE_MONTH: {status: 400}
+  DAILY_DOWNLOAD_LIMIT_REACHED: {status: 429}
+# download() and archive() through the link route (conventions.md,
+# "Downloading files").
+downloads:
+  link_route: POST /v1/dataset/{table}/exports
+  bodies:
+    download: {format: format, bundle: file}
+    archive: {format: format, month: month, bundle: zip}
+  signed_url_request: {sends_api_key: false, sends_accept: false, query_in_logs_or_errors: false}   # Accept: JavaScript
+  poll: {wait_from: [retryAfterSeconds, Retry-After header], default_seconds: 5, min_seconds: 1, max_wait_seconds: 1800, gives_up_with: FILE_PREPARING}
+  fallback_on_status: [404, 405]          # decided on every call, never remembered
+  fallback_routes:
+    download: GET /v1/dataset/{table}/files/{format}
+    archive: GET /v1/dataset/{table}/archives/{month}/{format}
+  never_fallback_on: [400, 401, 402, 403, 5xx]
+  # The 200's documents (signed, fetched without the API key) beside a plain file; a zip holds them itself.
+  documents:
+    beside: download                       # archive() writes the zip only
+    columns: "{file}.columns.json"
+    notices: "{file}.notices/{name}"
+    notice_name: "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"   # any other name is skipped
+    on_fetch_error: fail_call
+  build_states: [preparing, ready, failed, superseded]   # GET /v1/dataset/exports/{buildId}; superseded: ask the link route again
 # 429 wait, most specific first; none of them means exponential backoff.
 retry_after_sources: [Retry-After header, details.retryAfter, retryAfter]
 # Per-key rate limit (requests per minute) by plan, and its response headers.
