@@ -1,6 +1,21 @@
 # Changelog
 
 ## [Unreleased]
+- **Download links are authenticated** (engine PR #1158, owner decision DEC-037).
+  The `url` of `POST /v1/dataset/{table}/exports`, `documents.columns` and
+  `documents.notices[].url` are absolute links on the API itself, no longer
+  signed storage URLs. They need the same credentials as the request that
+  issued them, last 10 minutes, are `Cache-Control: no-store` and support one
+  `Range`. Response field names are unchanged.
+  - `conventions.md` ("Downloading files"): send the API key only when the
+    link's origin equals the base URL's origin, never after a redirect has left
+    that origin, and raise `LINK_WRONG_CALLER`, `LINK_NOT_CHARGED`,
+    `LINK_NOT_FOUND` and `LINK_EXPIRED` as typed errors. The error tables list
+    the four codes.
+  - `conventions.yaml`: `downloads.signed_url_request` is now
+    `downloads.link_request`; the four codes are in the error list.
+  - `openapi.json` is unchanged: `scripts/sync-spec.sh` needs a running engine,
+    so refresh it when one is available.
 - **Breaking: coordinate rows are flat.** `GET /v1/dataset/{table}/coordinates`
   returns each record as one flat row, the free sample's row for the caller's
   tier plus `id`: `id` first, the dataset's columns in its column order,

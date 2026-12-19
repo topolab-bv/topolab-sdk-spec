@@ -120,6 +120,10 @@ error_codes:
   NOTICES_NOT_AVAILABLE: {status: 404}
   SAMPLE_NOT_AVAILABLE: {status: 404}
   DOCUMENT_NOT_FOUND: {status: 404}
+  LINK_NOT_FOUND: {status: 404}
+  LINK_EXPIRED: {status: 410}
+  LINK_WRONG_CALLER: {status: 403}
+  LINK_NOT_CHARGED: {status: 403}
   INVALID_RELEASE_MONTH: {status: 400}
   DAILY_DOWNLOAD_LIMIT_REACHED: {status: 429}
 # download() and archive() through the link route (conventions.md,
@@ -129,14 +133,23 @@ downloads:
   bodies:
     download: {format: format, bundle: file}
     archive: {format: format, month: month, bundle: zip}
-  signed_url_request: {sends_api_key: false, sends_accept: false, query_in_logs_or_errors: false}   # Accept: JavaScript
+  # The link is a URL on the API (DEC-037): fetch it with the key of the call that issued it, valid 10 minutes.
+  link_request:
+    sends_api_key: only_to_api_origin      # scheme + host + port of the client's base URL; any other host gets no key
+    key_after_leaving_api_origin: never    # sticky: once a hop left the API origin, no later hop carries the key
+    follow_redirects: by_hand              # so the rule applies to every hop
+    sends_accept: false                    # JavaScript: no Accept on a foreign host
+    query_in_logs_or_errors: false
+    cache_control: no-store
+    range: single_range_supported          # 206 / 416
+    link_errors: [LINK_WRONG_CALLER, LINK_NOT_FOUND, LINK_EXPIRED, LINK_NOT_CHARGED]
   poll: {wait_from: [retryAfterSeconds, Retry-After header], default_seconds: 5, min_seconds: 1, max_wait_seconds: 1800, gives_up_with: FILE_PREPARING}
   fallback_on_status: [404, 405]          # decided on every call, never remembered
   fallback_routes:
     download: GET /v1/dataset/{table}/files/{format}
     archive: GET /v1/dataset/{table}/archives/{month}/{format}
   never_fallback_on: [400, 401, 402, 403, 5xx]
-  # The 200's documents (signed, fetched without the API key) beside a plain file; a zip holds them itself.
+  # The 200's documents (API links, fetched with the same key rule as the file) beside a plain file; a zip holds them itself.
   documents:
     beside: download                       # archive() writes the zip only
     columns: "{file}.columns.json"
