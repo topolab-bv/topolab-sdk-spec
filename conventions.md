@@ -157,6 +157,9 @@ Codes the SDK surface (datasets, OGC, archives, coordinates, SQL) can return:
 | 403 | `DATASET_ACCESS_DENIED` | The organization has no access to the dataset. A dataset that does not exist gets the same answer. | none |
 | 403 | `DATASET_NOT_SPECIFIED`, `ENDPOINT_MISCONFIGURED`, `BUILD_NOT_PREPARING` | The dataset could not be determined, the route cannot be authorized per dataset, or the file build is no longer being prepared (ask again). | none |
 | 404 | `DATASET_NOT_FOUND`, `COLLECTION_NOT_FOUND`, `FEATURE_NOT_FOUND`, `BUILD_NOT_FOUND` | The dataset, OGC collection, OGC feature or file build does not exist. | none |
+| 403 | `LINK_WRONG_CALLER`, `LINK_NOT_CHARGED` | A download link was issued to the other kind of caller (API key vs session), or was never charged. Surfaces as `AccessDeniedError`. | none |
+| 404 | `LINK_NOT_FOUND` | The download link's token is unknown or belongs to another organization. Surfaces as `NotFoundError`. | none |
+| 410 | `LINK_EXPIRED` | The download link is older than 10 minutes; ask for a new one. | none |
 | 404 | `FILE_NOT_AVAILABLE`, `ARCHIVE_NOT_AVAILABLE`, `COLUMNS_NOT_AVAILABLE`, `NOTICES_NOT_AVAILABLE`, `SAMPLE_NOT_AVAILABLE`, `DOCUMENT_NOT_FOUND` | The file, archive, column list, notices, sample or document is not available. | none |
 | 404 | `MONTH_OUTSIDE_RETENTION`, `RELEASE_NOT_FOUND` | The month is outside the plan's retention window, or the dataset has no live release for it. | none |
 | 400 | `INVALID_RELEASE_MONTH` | `releaseMonth` is not a `YYYY-MM` month. | none |
@@ -386,14 +389,23 @@ and `longitude` as decimal text. A client of that shape changes:
 | `download(path, format)` | `{"format": …, "bundle": "file"}`: the current month's file as it is |
 | `archive(path, month, format)` | `{"format": …, "month": …, "bundle": "zip"}`: that month's zip |
 
-- **200** names a signed link (`url`), valid for 10 minutes. Fetch it with a
-  client or request that sends **no API key** (and, in JavaScript, no
-  `Accept`): the link carries its own authorisation, and the key must never
-  reach the storage host. Send the link's query string unchanged.
+- **200** names a download link (`url`), valid for 10 minutes. It is an
+  absolute URL on the API itself (`/v1/dataset/{table}/exports/file?...&lid=<token>`),
+  not a signed storage URL, and it needs the **same credentials as the request
+  that issued it**: send the client's `X-API-Key`. Send the key **only when the
+  link's origin (scheme, host and port) equals the client's configured base URL
+  origin**; a link to any other host gets no key (and, in JavaScript, no
+  `Accept`). Follow redirects by hand and apply the rule to every hop, with a
+  sticky flag: once a hop has gone to another origin, no later hop carries the
+  key, even one that comes back to the API origin. Send the link's query string
+  (including `lid`) unchanged. Responses carry `Cache-Control: no-store` and
+  support a single `Range` header (206, or 416 when unsatisfiable). The AI/MCP
+  one-time download link is a different link and needs no credentials.
 - **The documents.** A 200 also names the build's documents in `documents`:
   a signed link to its `columns.json` (`documents.columns`, or null) and one
   per notice file (`documents.notices`, each `{name, url}`). `download()`
-  writes them beside the file, fetched the same way as the file (no API key):
+  writes them beside the file, fetched with the same key rule as the file (document links are
+  `/v1/dataset/{table}/exports/documents/{name}?tier=&month=`):
   `columns.json` as `<file>.columns.json`, and each notice as
   `<file>.notices/<name>`. A notice whose name is not a plain file name
   (`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`) is skipped. A document that cannot be
@@ -411,12 +423,17 @@ and `longitude` as decimal text. A client of that shape changes:
   today's behaviour and retries. Never remember the outcome between calls.
 - **Every other error** is raised as usual, never a fallback: 402, 403, 5xx
   (including `FILE_BUILD_FAILED`) and 400.
-- An error from the signed link is raised with the class of its status and a
-  message of the SDK's own; the storage host's body is not repeated, since it
-  can quote the link's signature.
+- An error from a link on the API origin is raised as any API error, with its
+  `code`: 403 `LINK_WRONG_CALLER` (the link was issued to an API-key caller and
+  is used by a session, or the reverse), 403 `LINK_NOT_CHARGED` (the link was
+  never charged), 404 `LINK_NOT_FOUND` (unknown token, or another
+  organization's), 410 `LINK_EXPIRED` (older than 10 minutes). Ask the link
+  route again for a new link. An error from any other host is raised with the
+  class of its status and a message of the SDK's own; that host's body is not
+  repeated, since it can quote a signature.
 - The link's query is its signature: a working link to the file for 10
   minutes. It never goes into a log line or an error. A refused connection or a
-  timeout on the signed link names the scheme, host and path only, and the
+  timeout on a link names the scheme, host and path only, and the
   SDK's own request logging (httpx's request line in Python) leaves the query
   out while the request still sends it.
 
